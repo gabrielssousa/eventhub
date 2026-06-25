@@ -5,9 +5,9 @@ import { EventsRepository } from './events.repository';
 
 @Injectable()
 export class EventsService {
-  constructor(private eventsRepository: EventsRepository) {}
+  constructor(private readonly eventsRepository: EventsRepository) {}
 
-  create(createEventDto: CreateEventDto, organizerId: number) {
+  async create(createEventDto: CreateEventDto, organizerId: number) {
     const { description, ...restData } = createEventDto;
     
     return this.eventsRepository.create({
@@ -17,7 +17,7 @@ export class EventsService {
     });
   }
 
-  findAll() {
+  async findAll() {
     return this.eventsRepository.findAll();
   }
 
@@ -29,11 +29,20 @@ export class EventsService {
     return event;
   }
 
-  update(id: number, updateEventDto: UpdateEventDto) {
-    return `This action updates a #${id} event`;
+  async update(id: number, updateEventDto: UpdateEventDto) {
+    const event = await this.eventsRepository.findById(id);
+    if (!event) {
+      throw new NotFoundException(`Evento com ID ${id} não encontrado`);
+    }
+    return this.eventsRepository.update(id, updateEventDto);
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} event`;
+  async remove(id: number) {
+    const event = await this.eventsRepository.findById(id);
+    if (!event) {
+      throw new NotFoundException(`Evento com ID ${id} não encontrado`);
+    }
+    
+    await this.eventsRepository.remove(id);
   }
 }

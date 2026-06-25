@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Put, Param, Delete, ParseIntPipe, UseGuards, Req, HttpStatus, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { EventsService } from './events.service';
 import { CreateEventDto } from './dto/create-event.dto';
 import { UpdateEventDto } from './dto/update-event.dto';
@@ -9,29 +10,38 @@ export class EventsController {
   constructor(private readonly eventsService: EventsService) {}
 
   @UseGuards(JwtAuthGuard)
-  @Post()
-  create(@Body() createEventDto: CreateEventDto, @Req() req: any) {
+  @Post('')
+  async create(@Body() createEventDto: CreateEventDto, @Res() res: Response, @Req() req: any) {
     const organizerId = req.user.sub;
-    return this.eventsService.create(createEventDto, organizerId);
+    const event = await this.eventsService.create(createEventDto, organizerId);
+    
+    return res.status(HttpStatus.CREATED).json(event);
   }
 
-  @Get()
-  findAll() {
-    return this.eventsService.findAll();
+  @Get('')
+  async findAll(@Res() res: Response) {
+    const events = await this.eventsService.findAll();
+    
+    return res.status(HttpStatus.OK).json(events);
   }
 
-  @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.eventsService.findOne(id);
+  @Get('/:id')
+  async findOne(@Param('id', ParseIntPipe) id: number, @Res() res: Response) {
+    const event = await this.eventsService.findOne(id);
+    return res.status(HttpStatus.OK).json(event);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateEventDto: UpdateEventDto) {
-    return this.eventsService.update(+id, updateEventDto);
+  @UseGuards(JwtAuthGuard)
+  @Put('/:id')
+  async update(@Param('id', ParseIntPipe) id: number, @Body() updateEventDto: UpdateEventDto, @Res() res: Response) {
+    const event = await this.eventsService.update(id, updateEventDto);
+    return res.status(HttpStatus.OK).json(event);
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.eventsService.remove(+id);
+  @UseGuards(JwtAuthGuard)
+  @Delete('/:id')
+  async remove(@Param('id', ParseIntPipe) id: number, @Res() res: Response) {
+    await this.eventsService.remove(id);
+    return res.status(HttpStatus.NO_CONTENT).send();
   }
 }

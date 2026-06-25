@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'motion/react';
-import { Calendar, Mail, Lock, User } from 'lucide-react';
+import { Calendar, Mail, Lock } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Card } from '../components/ui/Card';
@@ -11,33 +11,17 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'react-toastify';
 import { useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
-import { getCategories, loginUser, registerUser } from '@/lib/api';
-import { resolveCategories } from '@/lib/categories';
-import { CategorySelector } from '@/components/CategorySelector';
+import { loginUser } from '@/lib/api';
+import { Feature } from './shared';
 
 const loginSchema = z.object({
   email: z.string().email('Email inválido'),
   password: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
 });
 
-const registerSchema = z
-  .object({
-    name: z.string().min(3, 'Nome deve ter no mínimo 3 caracteres'),
-    email: z.string().email('Email inválido'),
-    password: z.string().min(6, 'Senha deve ter no mínimo 6 caracteres'),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: 'As senhas não coincidem',
-    path: ['confirmPassword'],
-  });
-
 type LoginValues = z.infer<typeof loginSchema>;
-type RegisterValues = z.infer<typeof registerSchema>;
 
 export function LoginPage() {
-  const [isLogin, setIsLogin] = useState(true);
   const router = useRouter();
 
   useEffect(() => {
@@ -89,27 +73,12 @@ export function LoginPage() {
 
         <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
           <Card className="p-8">
-            {isLogin ? (
-              <LoginCredentialsForm
-                onSuccess={() => {
-                  toast.success('Login realizado com sucesso!');
-                  goDashboard();
-                }}
-                onSwitchToRegister={() => {
-                  setIsLogin(false);
-                }}
-              />
-            ) : (
-              <RegisterFlow
-                onSuccess={() => {
-                  toast.success('Conta criada com sucesso!');
-                  goDashboard();
-                }}
-                onSwitchToLogin={() => {
-                  setIsLogin(true);
-                }}
-              />
-            )}
+            <LoginCredentialsForm
+              onSuccess={() => {
+                toast.success('Login realizado com sucesso!');
+                goDashboard();
+              }}
+            />
           </Card>
         </motion.div>
       </div>
@@ -117,13 +86,8 @@ export function LoginPage() {
   );
 }
 
-function LoginCredentialsForm({
-  onSuccess,
-  onSwitchToRegister,
-}: {
-  onSuccess: () => void;
-  onSwitchToRegister: () => void;
-}) {
+function LoginCredentialsForm({ onSuccess }: { onSuccess: () => void }) {
+  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const {
     register,
@@ -187,184 +151,12 @@ function LoginCredentialsForm({
         <span className="text-muted-foreground">Não tem uma conta?</span>
         <button
           type="button"
-          onClick={onSwitchToRegister}
+          onClick={() => router.push('/register')}
           className="ml-1 text-primary font-medium hover:underline"
         >
           Cadastre-se
         </button>
       </div>
     </>
-  );
-}
-
-function RegisterFlow({
-  onSuccess,
-  onSwitchToLogin,
-}: {
-  onSuccess: () => void;
-  onSwitchToLogin: () => void;
-}) {
-  const [step, setStep] = useState(1);
-  const [isLoading, setIsLoading] = useState(false);
-  const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
-  const [registerData, setRegisterData] = useState<RegisterValues | null>(null);
-
-  const { data: apiCategories = [] } = useQuery({
-    queryKey: ['categories'],
-    queryFn: getCategories,
-  });
-
-  const categories = resolveCategories(apiCategories);
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<RegisterValues>({
-    resolver: zodResolver(registerSchema),
-    defaultValues: { name: '', email: '', password: '', confirmPassword: '' },
-  });
-
-  const onSubmitStep1 = async (data: RegisterValues) => {
-    setRegisterData(data);
-    setStep(2);
-  };
-
-  const finishRegister = async () => {
-    if (selectedInterests.length === 0) {
-      toast.warning('Selecione ao menos um interesse para continuar.');
-      return;
-    }
-    if (!registerData) return;
-
-    setIsLoading(true);
-    try {
-      await registerUser({
-        name: registerData.name,
-        email: registerData.email,
-        password: registerData.password,
-        interests: selectedInterests,
-      });
-      await loginUser({
-        email: registerData.email,
-        password: registerData.password,
-      });
-      onSuccess();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Falha ao criar conta');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const toggleInterest = (interest: string) => {
-    if (!interest) return;
-    setSelectedInterests((prev) =>
-      prev.includes(interest) ? prev.filter((i) => i !== interest) : [...prev, interest],
-    );
-  };
-
-  return (
-    <>
-      <div className="mb-6">
-        <h2 className="text-2xl font-bold mb-2">
-          {step === 1 ? 'Criar sua conta' : 'Selecione seus interesses'}
-        </h2>
-        <p className="text-muted-foreground">
-          {step === 1 ? 'Preencha os dados para começar' : 'Personalize sua experiência'}
-        </p>
-      </div>
-
-      {step === 2 ? (
-        <div className="space-y-4">
-          <p className="text-sm text-muted-foreground mb-4">
-            Selecione suas categorias favoritas para receber recomendações personalizadas
-          </p>
-          <CategorySelector
-            categories={categories}
-            selected={selectedInterests}
-            onToggle={toggleInterest}
-            columns={3}
-          />
-          <div className="flex gap-3 pt-4">
-            <Button variant="outline" type="button" onClick={() => setStep(1)} className="flex-1">
-              Voltar
-            </Button>
-            <Button
-              type="button"
-              onClick={finishRegister}
-              isLoading={isLoading}
-              className="flex-1"
-              disabled={selectedInterests.length === 0}
-            >
-              Concluir Cadastro
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <>
-          <form onSubmit={handleSubmit(onSubmitStep1)} className="space-y-4">
-            <Input
-              label="Nome Completo"
-              placeholder="João Silva"
-              icon={<User className="w-4 h-4" />}
-              {...register('name')}
-              error={errors.name?.message}
-            />
-            <Input
-              label="Email"
-              type="email"
-              placeholder="seu@email.com"
-              icon={<Mail className="w-4 h-4" />}
-              {...register('email')}
-              error={errors.email?.message}
-            />
-            <Input
-              label="Senha"
-              type="password"
-              placeholder="••••••••"
-              icon={<Lock className="w-4 h-4" />}
-              {...register('password')}
-              error={errors.password?.message}
-            />
-            <Input
-              label="Confirmar Senha"
-              type="password"
-              placeholder="••••••••"
-              icon={<Lock className="w-4 h-4" />}
-              {...register('confirmPassword')}
-              error={errors.confirmPassword?.message}
-            />
-            <Button type="submit" className="w-full" isLoading={isLoading}>
-              Continuar
-            </Button>
-          </form>
-        </>
-      )}
-
-      {step === 1 && (
-        <div className="text-center mt-6 text-sm">
-          <span className="text-muted-foreground">Já tem uma conta?</span>
-          <button
-            type="button"
-            onClick={onSwitchToLogin}
-            className="ml-1 text-primary font-medium hover:underline"
-          >
-            Entrar
-          </button>
-        </div>
-      )}
-    </>
-  );
-}
-
-function Feature({ text }: { text: string }) {
-  return (
-    <div className="flex items-center gap-3">
-      <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-        <div className="w-2 h-2 rounded-full bg-primary" />
-      </div>
-      <span className="text-foreground">{text}</span>
-    </div>
   );
 }

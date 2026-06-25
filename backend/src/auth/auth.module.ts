@@ -9,7 +9,7 @@ import { JwtModule } from '@nestjs/jwt';
     UsersModule,
     JwtModule.register({
       global: true,
-      secret: process.env.JWT_SECRET || 'chave-secreta-altamente-confidencial',
+      secret: process.env.JWT_SECRET ,
       signOptions: { expiresIn: '1d' },
     }),
   ],

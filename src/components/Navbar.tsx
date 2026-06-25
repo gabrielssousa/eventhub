@@ -88,7 +88,7 @@ export function Navbar() {
                 <Button variant="ghost" onClick={() => router.push('/login')}>
                   Entrar
                 </Button>
-                <Button onClick={() => router.push('/login')}>Cadastrar</Button>
+                <Button onClick={() => router.push('/register')}>Cadastrar</Button>
               </>
             )}
           </div>
@@ -138,7 +138,7 @@ export function Navbar() {
                 <Button variant="ghost" className="w-full" onClick={() => router.push('/login')}>
                   Entrar
                 </Button>
-                <Button className="w-full" onClick={() => router.push('/login')}>
+                <Button className="w-full" onClick={() => router.push('/register')}>
                   Cadastrar
                 </Button>
               </>

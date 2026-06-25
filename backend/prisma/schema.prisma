@@ -10,7 +10,7 @@ model User {
   id              Int      @id @default(autoincrement())
   name            String
   email           String   @unique
-  passwordHash    String
+  password        String
   avatar          String?
   role            String   @default("user") // 'admin', 'organizer', 'user'
   bio             String?
@@ -21,6 +21,8 @@ model User {
   // Relacionamentos
   eventsCreated   Event[]  @relation("OrganizerEvents")
   eventsConfirmed Event[]  @relation("ConfirmedEvents")
+
+  @@map("users")
 }
 
 model Event {
@@ -43,4 +45,6 @@ model Event {
   organizer   User     @relation("OrganizerEvents", fields: [organizerId], references: [id])
   
   confirmedUsers User[] @relation("ConfirmedEvents")
+
+  @@map("events")
 }

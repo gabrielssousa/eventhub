@@ -22,4 +22,15 @@ export class EventsRepository {
       include: { organizer: { select: { name: true } } }
     });
   }
+
+  async update(id: number, data: Prisma.EventUpdateInput): Promise<Event> {
+    return this.prisma.event.update({
+      where: { id },
+      data,
+    });
+  }
+
+  async remove(id: number): Promise<void> {
+    await this.prisma.event.delete({ where: { id } });
+  }
 }

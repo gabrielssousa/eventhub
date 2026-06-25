@@ -1,4 +1,4 @@
-import { IsEmail, IsString, IsNotEmpty, IsOptional } from 'class-validator';
+import { IsEmail, IsString, IsNotEmpty, IsOptional, IsArray } from 'class-validator';
 
 export class CreateUserDto {
   @IsString()
@@ -10,8 +10,13 @@ export class CreateUserDto {
 
   @IsString()
   @IsNotEmpty({ message: 'A senha é obrigatória' })
-  passwordHash!: string;
+  password!: string;
+
   @IsString()
   @IsOptional()
   role?: string;
+
+  @IsArray()
+  @IsOptional()
+  interests?: string[];
 }

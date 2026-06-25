@@ -20,8 +20,7 @@ function parseApiError(text: string, status: number): Error {
     if (typeof json.message === 'string') {
       return new Error(json.message);
     }
-  } catch {
-  }
+  } catch {}
   return new Error(text || `Erro na requisição: ${status}`);
 }
 
@@ -32,9 +31,7 @@ export function setAuthToken(token: string) {
 }
 
 export function getAuthToken(): string | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
+  if (typeof window === 'undefined') return null;
   return localStorage.getItem(AUTH_TOKEN_KEY);
 }
 
@@ -74,30 +71,19 @@ async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   return res.json();
 }
 
-export function getEvents() {
-  return apiFetch<Event[]>('/events');
-}
-
-export function getFeaturedEvents() {
-  return apiFetch<Event[]>('/events/featured');
-}
-
-export function getEventById(id: number | string) {
-  return apiFetch<Event>(`/events/${id}`);
-}
-
-export function getCategories() {
-  return apiFetch<Category[]>('/categories');
-}
-
-export function registerUser(payload: RegisterUserPayload) {
-  return apiFetch<User>('/users', {
+// Auth
+export async function registerUser(payload: RegisterUserPayload) {
+  // POST /users → backend cria o user e retorna { accessToken, user }
+  const data = await apiFetch<{ accessToken: string; user: User }>('/users', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  setAuthToken(data.accessToken);
+  return data.user;
 }
 
 export async function loginUser(payload: LoginPayload) {
+  // POST /auth/login → retorna { accessToken, user }
   const data = await apiFetch<{ accessToken: string; user: User }>('/auth/login', {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -106,6 +92,7 @@ export async function loginUser(payload: LoginPayload) {
   return data.user;
 }
 
+// Usuário
 export function getCurrentUser() {
   return apiFetch<User>('/users/me');
 }
@@ -133,24 +120,17 @@ export function getOrganizerEvents(organizerId: number | string) {
   return apiFetch<Event[]>(`/users/${organizerId}/events`);
 }
 
-export function getPendingOrganizers() {
-  return apiFetch<User[]>('/admin/organizers/pending');
+// Eventos
+export function getEvents() {
+  return apiFetch<Event[]>('/events');
 }
 
-export function approveOrganizer(id: number) {
-  return apiFetch<User>(`/admin/organizers/${id}/approve`, { method: 'PATCH' });
+export function getFeaturedEvents() {
+  return apiFetch<Event[]>('/events/featured');
 }
 
-export function rejectOrganizer(id: number) {
-  return apiFetch<User>(`/admin/organizers/${id}/reject`, { method: 'PATCH' });
-}
-
-export function getPlatformStats() {
-  return apiFetch<PlatformStats>('/admin/stats');
-}
-
-export function getRecentEvents() {
-  return apiFetch<Event[]>('/admin/events/recent');
+export function getEventById(id: number | string) {
+  return apiFetch<Event>(`/events/${id}`);
 }
 
 export function confirmEventPresence(eventId: number) {
@@ -179,4 +159,30 @@ export function createEvent(payload: CreateEventPayload) {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+}
+
+// Categorias
+export function getCategories() {
+  return apiFetch<Category[]>('/categories');
+}
+
+// Admin
+export function getPlatformStats() {
+  return apiFetch<PlatformStats>('/admin/stats');
+}
+
+export function getRecentEvents() {
+  return apiFetch<Event[]>('/admin/events/recent');
+}
+
+export function getPendingOrganizers() {
+  return apiFetch<User[]>('/admin/organizers/pending');
+}
+
+export function approveOrganizer(id: number) {
+  return apiFetch<User>(`/admin/organizers/${id}/approve`, { method: 'PATCH' });
+}
+
+export function rejectOrganizer(id: number) {
+  return apiFetch<User>(`/admin/organizers/${id}/reject`, { method: 'PATCH' });
 }

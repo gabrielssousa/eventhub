@@ -6,23 +6,27 @@ import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class UsersService {
-  constructor(private usersRepository: UsersRepository) {}
+  constructor(private readonly usersRepository: UsersRepository) {}
 
   async create(createUserDto: CreateUserDto) {
     const salt = await bcrypt.genSalt();
-    const hashedPassword = await bcrypt.hash(createUserDto.passwordHash, salt);
+    const hashedPassword = await bcrypt.hash(createUserDto.password, salt);
 
     return this.usersRepository.create({
-      ...createUserDto,
-      passwordHash: hashedPassword,
+      name: createUserDto.name,
+      email: createUserDto.email,
+      password: hashedPassword,
+      role: createUserDto.role ?? 'user',
+      interests: createUserDto.interests ?? [],
     });
   }
 
+  // Retorna null em vez de lançar exceção — AuthService precisa checar a existência
   async findByEmail(email: string) {
     return this.usersRepository.findByEmail(email);
   }
 
-  findAll() {
+  async findAll() {
     return this.usersRepository.findAll();
   }
 
@@ -34,11 +38,24 @@ export class UsersService {
     return user;
   }
 
-  update(id: number, updateUserDto: UpdateUserDto) {
+  async update(id: number, updateUserDto: UpdateUserDto) {
+    await this.findOne(id); // lança NotFoundException se não existir
+
+    if (updateUserDto.password) {
+      const salt = await bcrypt.genSalt();
+      const hashedPassword = await bcrypt.hash(updateUserDto.password, salt);
+      const { password, ...rest } = updateUserDto;
+      return this.usersRepository.update(id, {
+        ...rest,
+        password: hashedPassword,
+      });
+    }
+
     return this.usersRepository.update(id, updateUserDto);
   }
 
-  remove(id: number) {
-    return this.usersRepository.remove(id);
+  async remove(id: number) {
+    await this.findOne(id); // lança NotFoundException se não existir
+    await this.usersRepository.remove(id);
   }
 }
